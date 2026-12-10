@@ -29,3 +29,25 @@ def test_tokenize_dataset_uses_tokenizer():
     assert len(result) == 1
     assert "input_ids" in result[0]
     assert "labels" in result[0]
+
+
+def test_prepare_example_rejects_blank_fields():
+    import pytest
+
+    with pytest.raises(ValueError):
+        prepare_example({"text": "   ", "label": "database"})
+    with pytest.raises(ValueError):
+        prepare_example({"text": "Something broke.", "label": ""})
+
+
+def test_tokenize_dataset_masks_padding_in_labels():
+    class FakeTokenizer:
+        def __call__(self, text, truncation, max_length, padding):
+            assert "Label: networking" in text
+            return {"input_ids": [5, 6, 0, 0], "attention_mask": [1, 1, 0, 0]}
+
+    result = tokenize_dataset(
+        [{"text": "A problem", "label": "networking"}], FakeTokenizer()
+    )
+
+    assert result[0]["labels"] == [5, 6, -100, -100]
