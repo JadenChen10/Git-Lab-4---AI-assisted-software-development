@@ -1,3 +1,23 @@
+# LoRA Fine-Tuning Pipeline (ModelOps)
+
+> **What this repo is:** a CSYE 7374 (LLMOps) assignment. The instructor provided the scaffold, the tests and the task description below. **I implemented every `# TODO` in `src/` and `tests/`, ran the experiment, and wrote the evaluation analysis.** All 15 tests and Ruff pass in CI.
+
+## What I built
+
+```text
+JSON dataset -> validate -> tokenize -> LoRA adapter -> Trainer -> save adapter -> base vs fine-tuned evaluation
+```
+
+- **`src/model.py`:** LoRA config for GPT-2 (`r=8`, `alpha=16`, `dropout=0.05`). The target is `c_attn`, GPT-2's fused Q/K/V layer, which is a `Conv1D`, so `fan_in_fan_out=True` is required.
+- **`src/train.py`:** Hugging Face `Trainer` setup; saves only the adapter weights and tokenizer, not the full model.
+- **`src/evaluate.py`:** greedy decoding of the new tokens only (prompt excluded), mapping free text back to a known label, and accuracy. A failed prediction is recorded as incorrect instead of stopping the run.
+- **Tests:** the model and trainer are replaced with fakes, so CI never downloads weights or trains.
+
+## Result, read honestly
+
+Base and fine-tuned models both scored **0/6**. Only 128 of 102,842 parameters (0.12%) were trainable, and loss stayed flat at about 10.82 over 3 steps. The instructor-mandated model (`sshleifer/tiny-gpt2`) has random weights and the dataset has six examples, so this run checks the **pipeline**, not model quality. The analysis below explains why and what I would change: more data per label, a validation split, and a constrained classification head instead of parsing free-form generation.
+
+---
 # LLMOps Assignment 2: ModelOps
 
 Assignment 2 builds on PromptOps from Assignment 1 by adapting a lightweight Hugging Face language model with parameter-efficient LoRA fine-tuning.
